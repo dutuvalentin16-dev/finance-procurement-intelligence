@@ -1,5 +1,5 @@
 """CSV -> transactional SQLite warehouse -> reconciled, static dashboard snapshot."""
-import csv,json,sqlite3,shutil
+import csv,json,sqlite3,shutil,tempfile
 from collections import defaultdict
 from decimal import Decimal,ROUND_HALF_UP
 from pathlib import Path
@@ -67,6 +67,12 @@ def compute(con):
          'quality':[{'name':k,'count':sum(r['control_status']==k for r in rows)} for k in ('PASS','MISSING_PO','PO_MISMATCH','OVER_PO_LIMIT','DUPLICATE')],
          'budget_actuals':[{'brand':r['brand_id'],'period':r['month'],'category':r['category'],'budget':r['budget_cents']/100,'actual':r['actual_cents']/100} for r in budgets]}
 def render(snapshot,output):
+ # Public rendering accepts only the deterministic canonical fixture, never imported records.
+ with tempfile.TemporaryDirectory() as temp:
+  base=Path(temp)/'raw';generate(base);con=load(base,Path(temp)/'canonical.sqlite')
+  try:expected=compute(con)
+  finally:con.close()
+ if snapshot != expected:raise ValueError('Public export requires canonical synthetic data')
  output.mkdir(parents=True,exist_ok=True)
  (output/'snapshot.json').write_text(json.dumps(snapshot,ensure_ascii=False,indent=2),encoding='utf-8')
  template=(ROOT/'web'/'index.template.html').read_text(encoding='utf-8')

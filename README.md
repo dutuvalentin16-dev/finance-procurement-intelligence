@@ -1,4 +1,4 @@
-# Finance & Procurement Intelligence
+# Finance & Procurement Intelligence 2.0
 
 A reproducible finance analytics system for synthetic invoices, purchase orders,
 suppliers and budgets across three fictional brands.
@@ -6,7 +6,9 @@ suppliers and budgets across three fictional brands.
 [Demo](https://dutuvalentin16-dev.github.io/finance-procurement-intelligence/) ·
 [CI/CD](https://github.com/dutuvalentin16-dev/finance-procurement-intelligence/actions)
 
-![Finance dashboard](assets/finance-desktop.png)
+[Open the interactive dashboard](https://dutuvalentin16-dev.github.io/finance-procurement-intelligence/)
+
+Current desktop/mobile screenshots are produced by the browser acceptance workflow.
 
 ## Architecture and stack
 
@@ -103,7 +105,7 @@ python -m orchestration.definitions
 python -m src.fpi.verify
 ```
 
-The 13 Python tests cover source determinism, financial reconciliation, warehouse
+The Python tests cover source determinism, financial reconciliation, warehouse
 integrity and control scenarios. CI runs these tests, dbt, all three Dagster assets,
 cross-engine reconciliation and a generated-output drift check. Deployment uses a
 separate job that requires validation success. Pull requests validate without
@@ -111,25 +113,26 @@ publishing. GitHub Pages is configured to use GitHub Actions.
 
 ## Dashboard
 
-The dashboard reads the pipeline-generated snapshot. Search, status/quality tabs,
-brand filters, sorting, list/grid views and filtered CSV exports operate on that data.
-Dashboard, suppliers, PO coverage, budgets and quality views use the same snapshot.
-KPI cards cover the full reference dataset; table filters do not change them.
-Sparklines show monthly spend, cumulative spend/full-year budget, monthly invoice
-counts and monthly alert counts.
+Enterprise light/dark theme, responsive dark sidebar, Inter and JetBrains Mono.
+Seven views cover overview, invoices, suppliers, PO controls, budgets, data quality
+and metric contracts. Brand and period filters apply consistently to all scoped KPIs,
+charts and breakdowns. Complete-month reporting excludes the last observed month
+and aligns spend to the same budget months; full dataset mode uses the full-year budget.
+Invoice search, status/control filters, sorting, pagination and CSV export work on the
+read-only snapshot. Supplier concentration, unpaid invoice value, PO reference coverage
+and budget variance are explicitly defined. Eight browser checks validate the global
+snapshot. No user upload or browser mutation is supported.
 
-CSV imports and added demonstration invoices exist only in browser memory and do
-not change warehouse data or official KPI cards. Desktop uses a sidebar, tablet an
-icon rail and mobile a navigation drawer; invoice tables scroll horizontally where
-needed. [Mobile screenshot](assets/finance-mobile.png).
+The public renderer rejects noncanonical snapshots by independently regenerating the
+deterministic fixture. CI validates dbt, SQLite and Dagster, checks generated-output
+drift, and runs Chromium at desktop/mobile sizes before deployment.
 
 ## Technical limitations
 
 - The public application is a static reporting snapshot, not a live database service.
 - Full rebuilds only; no incremental ingestion, external connectors or scheduler.
-- Invoices cover January–November; budgets cover the full year. Utilization uses the
-  full-year budget denominator, not a period-aligned year-to-date budget.
+- Invoices cover January–November; complete-month mode aligns January–October spend and budgets. Full mode uses the full-year budget.
 - Fixed FX and simplified controls are demonstrations, not accounting certification.
 - One primary finding per invoice; no persisted multi-finding audit trail.
-- Local browser additions/imports are temporary and do not update the trusted pipeline.
+- No invoice editing or upload in the public dashboard; it is a verified read-only snapshot.
 - Google Fonts is optional; the interface falls back to system fonts if unavailable.

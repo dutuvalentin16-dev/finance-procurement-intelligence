@@ -27,3 +27,5 @@ CODEX_HANDOFF.md
 AGENTS.md
 *_HANDOFF.md
 *.tmp
+
+artifacts/
