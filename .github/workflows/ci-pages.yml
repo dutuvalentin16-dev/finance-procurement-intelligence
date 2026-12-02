@@ -1,7 +1,7 @@
 name: Validate and publish finance demo
 on:
   push:
-    branches: [main]
+    branches: [main, finance-procurement-v2]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,6 +36,19 @@ jobs:
         run: python -m src.fpi.verify
       - name: Check deterministic sources and demo
         run: git diff --exit-code -- data/raw analytics/seeds docs
+      - name: Install Chromium test runner
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Browser acceptance checks (desktop and mobile)
+        run: python tests/browser_smoke.py
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-dashboard-screenshots
+          path: artifacts/*.png
+          if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5

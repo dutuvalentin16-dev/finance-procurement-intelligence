@@ -1,4 +1,4 @@
-# Finance & Procurement Intelligence
+# Finance & Procurement Intelligence 2.0
 
 A reproducible finance analytics system for synthetic invoices, purchase orders,
 suppliers and budgets across three fictional brands.
@@ -6,7 +6,9 @@ suppliers and budgets across three fictional brands.
 [Demo](https://dutuvalentin16-dev.github.io/finance-procurement-intelligence/) ·
 [CI/CD](https://github.com/dutuvalentin16-dev/finance-procurement-intelligence/actions)
 
-![Finance dashboard](assets/finance-desktop.png)
+[Open the interactive dashboard](https://dutuvalentin16-dev.github.io/finance-procurement-intelligence/)
+
+Current desktop/mobile screenshots are produced by the browser acceptance workflow.
 
 ## Architecture and stack
 
@@ -33,7 +35,7 @@ flowchart LR
 - GitHub Actions validates both engines and Dagster before publishing to GitHub Pages.
 
 Dagster orchestrates the reference pipeline; dbt runs separately in the verification
-workflow. Snowflake and external ERP/API integrations are not implemented.
+workflow. Snowflake and live ERP integrations are not implemented. An optional ECB reference API connector is separate from the synthetic warehouse.
 
 ## Data pipeline
 
@@ -103,7 +105,7 @@ python -m orchestration.definitions
 python -m src.fpi.verify
 ```
 
-The 13 Python tests cover source determinism, financial reconciliation, warehouse
+The Python tests cover source determinism, financial reconciliation, warehouse
 integrity and control scenarios. CI runs these tests, dbt, all three Dagster assets,
 cross-engine reconciliation and a generated-output drift check. Deployment uses a
 separate job that requires validation success. Pull requests validate without
@@ -111,25 +113,53 @@ publishing. GitHub Pages is configured to use GitHub Actions.
 
 ## Dashboard
 
-The dashboard reads the pipeline-generated snapshot. Search, status/quality tabs,
-brand filters, sorting, list/grid views and filtered CSV exports operate on that data.
-Dashboard, suppliers, PO coverage, budgets and quality views use the same snapshot.
-KPI cards cover the full reference dataset; table filters do not change them.
-Sparklines show monthly spend, cumulative spend/full-year budget, monthly invoice
-counts and monthly alert counts.
+Enterprise light/dark theme, responsive dark sidebar, Inter and JetBrains Mono.
+Seven views cover overview, invoices, suppliers, PO controls, budgets, data quality
+and metric contracts. Brand and period filters apply consistently to all scoped KPIs,
+charts and breakdowns. Complete-month reporting excludes the last observed month
+and aligns spend to the same budget months; full dataset mode uses the full-year budget.
+Invoice search, status/control filters, sorting, pagination and CSV export work on the
+read-only snapshot. Supplier concentration, unpaid invoice value, PO reference coverage
+and budget variance are explicitly defined. Eight browser checks validate the global
+snapshot. No user upload or browser mutation is supported.
 
-CSV imports and added demonstration invoices exist only in browser memory and do
-not change warehouse data or official KPI cards. Desktop uses a sidebar, tablet an
-icon rail and mobile a navigation drawer; invoice tables scroll horizontally where
-needed. [Mobile screenshot](assets/finance-mobile.png).
+The public renderer rejects noncanonical snapshots by independently regenerating the
+deterministic fixture. CI validates dbt, SQLite and Dagster, checks generated-output
+drift, and runs Chromium at desktop/mobile sizes before deployment.
+
+## Incremental invoice ingestion (local only)
+
+Initialize the warehouse with the documented pipeline command. Then apply a CSV
+with the same headers as the synthetic invoices fixture to a disposable local copy:
+
+```bash
+python -m src.fpi.incremental --db data/warehouse.sqlite --batch data/raw/invoices.csv --batch-id demo-001
+```
+
+The invoice-only UPSERT uses a transaction, validates input and foreign keys,
+reconciles totals before commit, and records the batch checksum and row count.
+Replaying the same batch ID/content is a no-op; reusing the ID with different
+content is rejected. Dimensions, purchase orders and budgets are unchanged.
+This local operation never updates the public snapshot or the dbt seeds.
+Use synthetic data only in the repository.
+
+## Optional official reference API
+
+```bash
+python -m src.fpi.ecb_reference --start 2026-01-01 --end 2026-03-31
+```
+
+The ECB connector requests public RON/EUR reference observations, validates the
+response and writes an ignored local cache. It is not used to convert the fictional
+invoice amounts. Offline parsing tests are included; live access is optional.
+[ECB API documentation](https://data.ecb.europa.eu/help/api/data-examples).
 
 ## Technical limitations
 
 - The public application is a static reporting snapshot, not a live database service.
-- Full rebuilds only; no incremental ingestion, external connectors or scheduler.
-- Invoices cover January–November; budgets cover the full year. Utilization uses the
-  full-year budget denominator, not a period-aligned year-to-date budget.
+- Public snapshot and dbt rebuild fully; incremental invoice ingestion is local-only. No live ERP connector or scheduler.
+- Invoices cover January–November; complete-month mode aligns January–October spend and budgets. Full mode uses the full-year budget.
 - Fixed FX and simplified controls are demonstrations, not accounting certification.
 - One primary finding per invoice; no persisted multi-finding audit trail.
-- Local browser additions/imports are temporary and do not update the trusted pipeline.
+- No invoice editing or upload in the public dashboard; it is a verified read-only snapshot.
 - Google Fonts is optional; the interface falls back to system fonts if unavailable.
