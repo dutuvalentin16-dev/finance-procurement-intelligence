@@ -29,3 +29,4 @@ AGENTS.md
 *.tmp
 
 artifacts/
+data/reference/

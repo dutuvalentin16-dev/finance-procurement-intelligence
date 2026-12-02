@@ -48,3 +48,7 @@ The verification command `python -m src.fpi.verify` reconciles every dbt invoice
 ## Public reporting boundary
 
 The renderer independently regenerates the canonical synthetic data and refuses a changed snapshot. The browser validates eight financial invariants and supports scoped brand/period reporting. GitHub Actions performs cross-engine and real-browser checks before deployment.
+
+## Local incremental ingestion
+
+Invoice-only UPSERTs execute under BEGIN IMMEDIATE with foreign keys, batch checksum replay protection and pre-commit financial reconciliation. This path does not modify canonical CSVs, dbt seeds or the public snapshot. The optional official ECB reference cache remains local and does not change fixed synthetic FX assumptions.
